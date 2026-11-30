@@ -9,7 +9,7 @@
   :root{
     --bg:#08080a; --panel:rgba(16,16,20,.82); --panel2:rgba(22,22,28,.92);
     --red:#e01e2b; --red2:#ff3b47; --line:rgba(224,30,43,.35);
-    --txt:#f3f3f5; --mut:#a7a7b0; --ok:#36d07a;
+    --txt:#f3f3f5; --mut:#a7a7b0; --ok:#36d07a; --blue:#4aa3ff;
     --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   }
@@ -58,6 +58,29 @@
   .tool .ds{color:var(--mut);font-size:11.5px;line-height:1.4}
   .tool .arrow{position:absolute;right:11px;top:13px;color:var(--red2);font-size:16px;opacity:.8}
 
+  /* scanner */
+  .scanwrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 13px}
+  .scanbtns{display:flex;gap:9px;flex-wrap:wrap}
+  .scanbtn{flex:1;min-width:130px;background:var(--red);border:none;color:#fff;font-weight:700;
+    font-size:14px;padding:12px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+  .scanbtn.alt{background:rgba(74,163,255,.16);border:1px solid rgba(74,163,255,.4);color:#bfe0ff}
+  .scanbtn:active{transform:scale(.98)}
+  .scanstatus{color:var(--mut);font-size:12.5px;margin-top:10px;min-height:16px}
+  .net{display:flex;align-items:center;gap:11px;background:#0c0c10;border:1px solid rgba(255,255,255,.07);
+    border-radius:12px;padding:10px 12px;margin-top:9px}
+  .net .meta{flex:1;min-width:0}
+  .net .nn{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .net .sub2{color:var(--mut);font-size:11px;margin-top:2px;font-family:var(--mono)}
+  .net .sec{font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;white-space:nowrap}
+  .sec.s-open{background:rgba(255,80,80,.18);color:#ff9b9b}
+  .sec.s-wep{background:rgba(255,160,0,.18);color:#ffcf8a}
+  .sec.s-wpa,.sec.s-wpa2,.sec.s-wpa3{background:rgba(54,208,122,.16);color:#8ff0b8}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:22px}
+  .bars i{width:4px;background:#333;border-radius:1px}
+  .bars i.on{background:var(--ok)}
+
+  .guinote{background:rgba(255,255,255,.05);border:1px dashed var(--line);border-radius:12px;padding:13px;color:var(--mut);font-size:13px;line-height:1.5}
+
   .modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center}
   .modal.open{display:flex}
   .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(3px)}
@@ -73,6 +96,9 @@
   .sheet .head .ic{font-size:34px}
   .sheet .head .nm{font-size:21px;font-weight:800}
   .sheet .mdesc{color:var(--mut);font-size:13.5px;line-height:1.5;margin:0 0 18px}
+  .runbtn{width:100%;background:rgba(54,208,122,.16);border:1px solid rgba(54,208,122,.45);color:#8ff0b8;
+    font-weight:700;font-size:13.5px;padding:12px;border-radius:12px;cursor:pointer;margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .runbtn:active{transform:scale(.99)}
   .cmdlabel{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--red2);margin:0 0 10px;font-weight:700}
   .cmd{
     display:flex;align-items:center;gap:10px;background:#0c0c10;border:1px solid rgba(255,255,255,.08);
@@ -85,7 +111,6 @@
     padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;flex-shrink:0
   }
   .cmd button.done{background:var(--ok)}
-  .guinote{background:rgba(255,255,255,.05);border:1px dashed var(--line);border-radius:12px;padding:13px;color:var(--mut);font-size:13px;line-height:1.5}
   .hw{margin-top:4px;background:rgba(255,160,0,.08);border:1px solid rgba(255,160,0,.3);border-radius:14px;padding:12px 14px;font-size:11.5px;color:#ffd79a;line-height:1.5;display:flex;gap:9px}
   .close{width:100%;margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--txt);padding:13px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
   footer{text-align:center;color:#55555e;font-size:11px;margin-top:26px;line-height:1.6}
@@ -105,12 +130,17 @@
     <span>⚠️</span><div><b id="legalT">Yasal uyarı</b> — <span id="legal"></span></div>
   </div>
 
+  <div class="cat" id="scanCat">
+    <h2 id="scanTitle"></h2>
+    <div id="scanBody"></div>
+  </div>
+
   <div id="cats"></div>
 
   <div class="hw"><span>🔌</span><span id="hw"></span></div>
 
   <footer>
-    İskorpit 🦂 WiFi Toolkit · <b>v1.0</b><br>
+    İskorpit 🦂 WiFi Toolkit · <b>v1.1</b><br>
     Sadece eğitim ve yetkili güvenlik testleri içindir.
   </footer>
 </div>
@@ -138,23 +168,32 @@ const CMDS={
  wifianalyzer:[],
  netspot:[]
 };
+// tools whose benign command can really run in Termux (non-attack only)
+const RUNNABLE={iperf3:"iperf3"};
 const I18N={
  tr:{name:"Türkçe",flag:"🇹🇷",sub:"WiFi Güvenlik Test Araçları",legalT:"Yasal uyarı",legal:"Yalnızca kendi ağınızda veya yazılı izin aldığınız ağlarda kullanın. İzinsiz erişim TCK 243–244 kapsamında suçtur.",copy:"Kopyala",copied:"Kopyalandı",close:"Kapat",cmds:"Terminal Komutları",pentest:"Sızma Testi",analysis:"İzleme & Analiz",perf:"Performans & Kapsama",hw:"Donanım notu: Saldırı testleri için kartın monitor mode ve paket enjeksiyonu desteği gerekir (ör. Alfa AWUS036ACH). Çoğu telefon bunu desteklemez; telefonda genelde yalnızca analiz araçları çalışır.",gui:"Bu bir grafik (GUI) uygulamasıdır; terminal komutu yoktur. Kanal yoğunluğu, sinyal gücü ve kapsama analizi için kullanılır.",
+  scanTitle:"Canlı WiFi Tarayıcı",scanBtn:"Ağları Tara",openTermux:"Termux'u aç",scanning:"Taranıyor…",scanEmpty:"Ağ bulunamadı — konum servisini açıp tekrar dene.",scanNote:"Canlı tarama yalnızca kurulu uygulamada (APK) çalışır. Tarayıcıda açtığında bu bölüm pasiftir.",perm:"Tarama için konum izni gerekiyor; lütfen izin ver.",noTermux:"Termux yüklü değil veya 'allow-external-apps' kapalı.",hidden:"(gizli ağ)",runTermux:"Termux'ta çalıştır (iperf3 -s sunucu)",
   d:{aircrack:"Paket yakalar, WPA/WPA2 handshake alır ve parola gücünü test eder.",wifite:"Aircrack-ng gibi araçları otomatik çalıştıran saldırı testi betiği.",bettercap:"Ağ keşfi ve MITM testleri için güçlü bir çerçeve.",hcx:"PMKID/handshake yakalar ve Hashcat için hash hazırlar.",hashcat:"Yakalanan hash ile parola gücünü GPU üzerinde dener.",reaver:"Modemdeki WPS açığını test eder (Reaver/Bully).",wireshark:"Paketleri ayrıntılı inceleyen protokol analizörü.",kismet:"Pasif ağ/cihaz keşfi ve gizli SSID tespiti.",airgeddon:"Birçok WiFi aracını tek menüde toplayan arayüz.",iperf3:"Gerçek bant genişliğini (throughput) ölçer.",wifianalyzer:"Android uygulaması: kanal yoğunluğu ve sinyal gücü.",netspot:"Kapsama ısı haritası ve sinyal analizi."}},
  en:{name:"English",flag:"🇬🇧",sub:"WiFi Security Testing Tools",legalT:"Legal notice",legal:"Use only on your own network or networks you have written permission to test. Unauthorized access is a crime.",copy:"Copy",copied:"Copied",close:"Close",cmds:"Terminal Commands",pentest:"Penetration Testing",analysis:"Monitoring & Analysis",perf:"Performance & Coverage",hw:"Hardware note: attack testing needs a card with monitor mode and packet injection (e.g. Alfa AWUS036ACH). Most phones don't support this; on a phone you can usually only run the analysis tools.",gui:"This is a graphical (GUI) app; it has no terminal commands. Used for channel load, signal strength and coverage analysis.",
+  scanTitle:"Live WiFi Scanner",scanBtn:"Scan networks",openTermux:"Open Termux",scanning:"Scanning…",scanEmpty:"No networks found — turn on location and retry.",scanNote:"Live scanning only works in the installed app (APK). In a browser this section is inactive.",perm:"Location permission is required to scan; please allow it.",noTermux:"Termux is not installed or 'allow-external-apps' is off.",hidden:"(hidden network)",runTermux:"Run in Termux (iperf3 -s server)",
   d:{aircrack:"Captures packets, grabs the WPA/WPA2 handshake and tests password strength.",wifite:"Automated auditing script that runs tools like Aircrack-ng.",bettercap:"Powerful framework for network recon and MITM testing.",hcx:"Captures PMKID/handshake and prepares hashes for Hashcat.",hashcat:"Tests password strength against captured hashes on the GPU.",reaver:"Tests the WPS flaw on a router (Reaver/Bully).",wireshark:"Protocol analyzer for detailed packet inspection.",kismet:"Passive network/device discovery and hidden SSID detection.",airgeddon:"Interface that bundles many WiFi tools into one menu.",iperf3:"Measures real bandwidth (throughput).",wifianalyzer:"Android app: channel load and signal strength.",netspot:"Coverage heatmap and signal analysis."}},
  de:{name:"Deutsch",flag:"🇩🇪",sub:"WLAN-Sicherheitstest-Tools",legalT:"Rechtlicher Hinweis",legal:"Nur im eigenen Netzwerk oder in Netzwerken mit schriftlicher Genehmigung verwenden. Unbefugter Zugriff ist strafbar.",copy:"Kopieren",copied:"Kopiert",close:"Schließen",cmds:"Terminal-Befehle",pentest:"Penetrationstests",analysis:"Überwachung & Analyse",perf:"Leistung & Abdeckung",hw:"Hardware-Hinweis: Angriffstests benötigen eine Karte mit Monitor-Modus und Paket-Injection (z. B. Alfa AWUS036ACH). Die meisten Handys unterstützen das nicht; am Handy laufen meist nur die Analyse-Tools.",gui:"Dies ist eine grafische (GUI) App; keine Terminal-Befehle. Dient zur Analyse von Kanalauslastung, Signalstärke und Abdeckung.",
+  scanTitle:"Live-WLAN-Scanner",scanBtn:"Netzwerke scannen",openTermux:"Termux öffnen",scanning:"Scannen…",scanEmpty:"Keine Netzwerke gefunden — Standort aktivieren und erneut versuchen.",scanNote:"Live-Scan funktioniert nur in der installierten App (APK). Im Browser ist dieser Bereich inaktiv.",perm:"Standortberechtigung zum Scannen erforderlich; bitte erlauben.",noTermux:"Termux ist nicht installiert oder 'allow-external-apps' ist aus.",hidden:"(verstecktes Netz)",runTermux:"In Termux ausführen (iperf3 -s Server)",
   d:{aircrack:"Erfasst Pakete, fängt den WPA/WPA2-Handshake und testet die Passwortstärke.",wifite:"Automatisiertes Audit-Skript, das Tools wie Aircrack-ng ausführt.",bettercap:"Leistungsstarkes Framework für Netzwerk-Recon und MITM-Tests.",hcx:"Erfasst PMKID/Handshake und bereitet Hashes für Hashcat vor.",hashcat:"Testet die Passwortstärke anhand erfasster Hashes auf der GPU.",reaver:"Testet die WPS-Schwachstelle am Router (Reaver/Bully).",wireshark:"Protokoll-Analysator zur detaillierten Paketuntersuchung.",kismet:"Passive Netzwerk-/Geräteerkennung und Erkennung versteckter SSIDs.",airgeddon:"Oberfläche, die viele WLAN-Tools in einem Menü bündelt.",iperf3:"Misst die reale Bandbreite (Durchsatz).",wifianalyzer:"Android-App: Kanalauslastung und Signalstärke.",netspot:"Abdeckungs-Heatmap und Signalanalyse."}},
  fr:{name:"Français",flag:"🇫🇷",sub:"Outils de test de sécurité WiFi",legalT:"Mention légale",legal:"À utiliser uniquement sur votre propre réseau ou des réseaux pour lesquels vous avez une autorisation écrite. L'accès non autorisé est un délit.",copy:"Copier",copied:"Copié",close:"Fermer",cmds:"Commandes Terminal",pentest:"Test d'intrusion",analysis:"Surveillance & Analyse",perf:"Performance & Couverture",hw:"Note matériel : les tests d'attaque nécessitent une carte avec mode moniteur et injection de paquets (ex. Alfa AWUS036ACH). La plupart des téléphones ne le prennent pas en charge ; sur un téléphone, seuls les outils d'analyse fonctionnent généralement.",gui:"Ceci est une application graphique (GUI) ; pas de commandes terminal. Sert à analyser la charge des canaux, la force du signal et la couverture.",
+  scanTitle:"Scanner WiFi en direct",scanBtn:"Scanner les réseaux",openTermux:"Ouvrir Termux",scanning:"Analyse…",scanEmpty:"Aucun réseau trouvé — activez la localisation et réessayez.",scanNote:"Le scan en direct ne fonctionne que dans l'app installée (APK). Dans un navigateur, cette section est inactive.",perm:"Autorisation de localisation requise pour scanner ; veuillez l'autoriser.",noTermux:"Termux n'est pas installé ou 'allow-external-apps' est désactivé.",hidden:"(réseau caché)",runTermux:"Lancer dans Termux (serveur iperf3 -s)",
   d:{aircrack:"Capture les paquets, récupère le handshake WPA/WPA2 et teste la robustesse du mot de passe.",wifite:"Script d'audit automatisé qui lance des outils comme Aircrack-ng.",bettercap:"Framework puissant pour la reconnaissance réseau et les tests MITM.",hcx:"Capture le PMKID/handshake et prépare les hashs pour Hashcat.",hashcat:"Teste la robustesse du mot de passe sur les hashs capturés via le GPU.",reaver:"Teste la faille WPS du routeur (Reaver/Bully).",wireshark:"Analyseur de protocole pour l'inspection détaillée des paquets.",kismet:"Découverte passive de réseaux/appareils et détection des SSID cachés.",airgeddon:"Interface regroupant de nombreux outils WiFi dans un seul menu.",iperf3:"Mesure la bande passante réelle (débit).",wifianalyzer:"App Android : charge des canaux et force du signal.",netspot:"Carte thermique de couverture et analyse du signal."}},
  it:{name:"Italiano",flag:"🇮🇹",sub:"Strumenti di test di sicurezza WiFi",legalT:"Avviso legale",legal:"Usa solo sulla tua rete o su reti per cui hai un permesso scritto. L'accesso non autorizzato è un reato.",copy:"Copia",copied:"Copiato",close:"Chiudi",cmds:"Comandi Terminale",pentest:"Penetration Test",analysis:"Monitoraggio & Analisi",perf:"Prestazioni & Copertura",hw:"Nota hardware: i test di attacco richiedono una scheda con modalità monitor e packet injection (es. Alfa AWUS036ACH). La maggior parte dei telefoni non lo supporta; sul telefono di solito funzionano solo gli strumenti di analisi.",gui:"Questa è un'app grafica (GUI); non ha comandi terminale. Serve per analizzare il carico dei canali, la potenza del segnale e la copertura.",
+  scanTitle:"Scanner WiFi live",scanBtn:"Scansiona reti",openTermux:"Apri Termux",scanning:"Scansione…",scanEmpty:"Nessuna rete trovata — attiva la posizione e riprova.",scanNote:"La scansione live funziona solo nell'app installata (APK). Nel browser questa sezione è inattiva.",perm:"Autorizzazione alla posizione necessaria per la scansione; concedila per favore.",noTermux:"Termux non è installato o 'allow-external-apps' è disattivato.",hidden:"(rete nascosta)",runTermux:"Esegui in Termux (server iperf3 -s)",
   d:{aircrack:"Cattura i pacchetti, ottiene l'handshake WPA/WPA2 e verifica la robustezza della password.",wifite:"Script di audit automatico che esegue strumenti come Aircrack-ng.",bettercap:"Framework potente per ricognizione di rete e test MITM.",hcx:"Cattura PMKID/handshake e prepara gli hash per Hashcat.",hashcat:"Verifica la robustezza della password sugli hash catturati tramite GPU.",reaver:"Verifica la vulnerabilità WPS del router (Reaver/Bully).",wireshark:"Analizzatore di protocollo per l'ispezione dettagliata dei pacchetti.",kismet:"Scoperta passiva di reti/dispositivi e rilevamento SSID nascosti.",airgeddon:"Interfaccia che raccoglie molti strumenti WiFi in un unico menu.",iperf3:"Misura la larghezza di banda reale (throughput).",wifianalyzer:"App Android: carico dei canali e potenza del segnale.",netspot:"Mappa di copertura e analisi del segnale."}},
  pl:{name:"Polski",flag:"🇵🇱",sub:"Narzędzia do testów bezpieczeństwa WiFi",legalT:"Informacja prawna",legal:"Używaj tylko we własnej sieci lub sieciach, na których masz pisemną zgodę. Nieautoryzowany dostęp jest przestępstwem.",copy:"Kopiuj",copied:"Skopiowano",close:"Zamknij",cmds:"Polecenia terminala",pentest:"Testy penetracyjne",analysis:"Monitorowanie i analiza",perf:"Wydajność i zasięg",hw:"Uwaga sprzętowa: testy ataków wymagają karty z trybem monitora i wstrzykiwaniem pakietów (np. Alfa AWUS036ACH). Większość telefonów tego nie obsługuje; na telefonie zwykle działają tylko narzędzia analityczne.",gui:"To aplikacja graficzna (GUI); nie ma poleceń terminala. Służy do analizy obciążenia kanałów, siły sygnału i zasięgu.",
+  scanTitle:"Skaner WiFi na żywo",scanBtn:"Skanuj sieci",openTermux:"Otwórz Termux",scanning:"Skanowanie…",scanEmpty:"Nie znaleziono sieci — włącz lokalizację i spróbuj ponownie.",scanNote:"Skanowanie na żywo działa tylko w zainstalowanej aplikacji (APK). W przeglądarce ta sekcja jest nieaktywna.",perm:"Do skanowania wymagane jest uprawnienie lokalizacji; zezwól na nie.",noTermux:"Termux nie jest zainstalowany lub 'allow-external-apps' jest wyłączone.",hidden:"(sieć ukryta)",runTermux:"Uruchom w Termux (serwer iperf3 -s)",
   d:{aircrack:"Przechwytuje pakiety, pobiera handshake WPA/WPA2 i testuje siłę hasła.",wifite:"Zautomatyzowany skrypt audytu uruchamiający narzędzia takie jak Aircrack-ng.",bettercap:"Potężny framework do rozpoznania sieci i testów MITM.",hcx:"Przechwytuje PMKID/handshake i przygotowuje hashe dla Hashcata.",hashcat:"Testuje siłę hasła na przechwyconych hashach z użyciem GPU.",reaver:"Testuje podatność WPS w routerze (Reaver/Bully).",wireshark:"Analizator protokołów do szczegółowej inspekcji pakietów.",kismet:"Pasywne wykrywanie sieci/urządzeń i ukrytych SSID.",airgeddon:"Interfejs łączący wiele narzędzi WiFi w jednym menu.",iperf3:"Mierzy rzeczywistą przepustowość (throughput).",wifianalyzer:"Aplikacja Android: obciążenie kanałów i siła sygnału.",netspot:"Mapa cieplna zasięgu i analiza sygnału."}}
 };
 
 let lang=localStorage.getItem('iwf_lang')||'tr';
 const $=s=>document.querySelector(s);
+const inApp=()=>!!(window.Android&&window.Android.startScan);
 
 function renderLangs(){
   $('#langs').innerHTML=Object.keys(I18N).map(k=>
@@ -169,7 +208,9 @@ function render(){
   $('#legalT').textContent=t.legalT;
   $('#legal').textContent=t.legal;
   $('#hw').textContent=t.hw;
+  $('#scanTitle').textContent=t.scanTitle;
   renderLangs();
+  renderScanner();
   $('#cats').innerHTML=CATS.map(([cat,ids])=>`
     <div class="cat">
       <h2>${t[cat]}</h2>
@@ -185,13 +226,70 @@ function render(){
     </div>`).join('');
 }
 
+function renderScanner(){
+  const t=I18N[lang];
+  if(!inApp()){
+    $('#scanBody').innerHTML=`<div class="guinote">${t.scanNote}</div>`;
+    return;
+  }
+  $('#scanBody').innerHTML=`
+    <div class="scanwrap">
+      <div class="scanbtns">
+        <button class="scanbtn" onclick="doScan()">📡 ${t.scanBtn}</button>
+        <button class="scanbtn alt" onclick="Android.openTermux()">🧰 ${t.openTermux}</button>
+      </div>
+      <div class="scanstatus" id="scanStatus"></div>
+      <div id="scanResults"></div>
+    </div>`;
+}
+
+function doScan(){
+  const t=I18N[lang];
+  const st=$('#scanStatus'); if(st) st.textContent=t.scanning;
+  try{ Android.startScan(); }catch(e){}
+}
+window.onWifiResults=function(list){
+  const t=I18N[lang];
+  const st=$('#scanStatus'), box=$('#scanResults');
+  if(!box) return;
+  if(!list||!list.length){ if(st) st.textContent=t.scanEmpty; box.innerHTML=''; return; }
+  list.sort((a,b)=>b.rssi-a.rssi);
+  if(st) st.textContent=list.length+' ✓';
+  box.innerHTML=list.map(n=>{
+    const name=n.ssid&&n.ssid.length?escapeHtml(n.ssid):t.hidden;
+    const lvl=Math.max(0,Math.min(4,Math.round((n.rssi+95)/15)));
+    const bars=[0,1,2,3].map(i=>`<i class="${i<lvl?'on':''}" style="height:${(i+1)*5+2}px"></i>`).join('');
+    const sc=(n.sec||'open').toLowerCase().replace(/[^a-z0-9]/g,'');
+    return `<div class="net">
+      <div class="meta">
+        <div class="nn">${name}</div>
+        <div class="sub2">${escapeHtml(n.bssid||'')} · Ch ${n.ch} · ${n.band} · ${n.rssi} dBm</div>
+      </div>
+      <span class="sec s-${sc}">${escapeHtml(n.sec||'Open')}</span>
+      <div class="bars">${bars}</div>
+    </div>`;
+  }).join('');
+};
+window.onWifiError=function(code){
+  const t=I18N[lang]; const st=$('#scanStatus');
+  if(st) st.textContent=(code==='perm')?t.perm:t.scanEmpty;
+};
+window.onTermuxMissing=function(){
+  const t=I18N[lang]; const st=$('#scanStatus');
+  if(st) st.textContent=t.noTermux;
+};
+
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
 function openTool(id){
   const t=I18N[lang], cmds=CMDS[id];
   let body;
   if(cmds.length===0){
     body=`<div class="guinote">${t.gui}</div>`;
   }else{
-    body=`<div class="cmdlabel">${t.cmds}</div>`+cmds.map((c,i)=>{
+    const runBtn=(inApp()&&RUNNABLE[id])
+      ? `<button class="runbtn" onclick="Android.runTool('${RUNNABLE[id]}')">▶ ${t.runTermux}</button>` : '';
+    body=runBtn+`<div class="cmdlabel">${t.cmds}</div>`+cmds.map((c,i)=>{
       const cmt=c.trim().startsWith('#');
       return `<div class="cmd">
         <code class="${cmt?'cmt':''}">${c.replace(/</g,'&lt;')}</code>

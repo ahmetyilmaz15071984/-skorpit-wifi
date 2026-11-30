@@ -36,3 +36,10 @@ Her değişiklikten sonra push yap, Actions yeni APK üretir.
 - WebView sarmalayıcı (çevrimdışı çalışır, internet izni istemez)
 - Gradle 8.7 · Android Gradle Plugin 8.5.2 · JDK 17
 - minSdk 24 · targetSdk 34
+
+## Gerçekten çalışan özellikler
+
+- **Canlı WiFi Tarayıcı** — Android'in kendi `WifiManager` API'siyle; köke/harici karta gerek yok. Yakın ağları, kanalı, bandı, sinyal gücünü (dBm) ve şifreleme türünü gösterir. İlk taramada konum izni ister (Android bunu zorunlu tutar).
+- **Termux entegrasyonu** — "Termux'u aç" butonu Termux'u başlatır; iperf3 kartındaki "Termux'ta çalıştır" butonu `iperf3 -s` throughput sunucusunu Termux'ta başlatır.
+  - Bunun çalışması için Termux'ta bir kez: `~/.termux/termux.properties` içine `allow-external-apps=true` ekleyip `termux-reload-settings` çalıştır.
+  - Saldırı araçları (aircrack, wifite, bettercap, reaver, hcxdumptool, hashcat) kopyalanabilir **komut referansı** olarak kalır; bunları kendi yetkili donanımında PC/Kali'de elle çalıştırırsın.
